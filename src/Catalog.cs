@@ -1,0 +1,210 @@
+// 앱 목록과 설치·실행. 앱을 새로 만들면 Catalog.All 에 한 줄 추가한다.
+// 릴리스 파일 형태 3가지:
+//   Exe   — exe 하나 (RSP·매크로·Cremaker): <Du 폴더>\<앱>\<exe> 에 둔다
+//   Zip   — exe 가 든 폴더를 묶은 zip (DataLab·XRD·YD·LCR): 풀어서 exe 가 있던 폴더 내용을 <Du 폴더>\<앱> 에 덮어쓴다
+//   Setup — 앱 자체 설치 프로그램 (PSA·빛길·원소함량): 조용히 설치 모드로 실행한다
+// 받은 파일은 GitHub 가 알려 주는 SHA256(digest, 없으면 <파일>.sha256)과 맞을 때만 쓴다.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+using Microsoft.Win32;
+
+namespace DuLauncher
+{
+    enum Kind { Exe, Zip, Setup }
+
+    class AppInfo
+    {
+        public string Name, Repo, Asset, ExePath, SetupArgs, UninstallKey;
+        public Kind Kind;
+
+        // 이 PC에 깔린 버전. 없으면 null, 깔렸지만 버전을 모르면 "?"
+        public string InstalledVersion()
+        {
+            if (!File.Exists(ExePath)) return null;
+            string v = FileVersionInfo.GetVersionInfo(ExePath).FileVersion;
+            if (string.IsNullOrEmpty(v) && UninstallKey != null)
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + UninstallKey))
+                    if (k != null) v = k.GetValue("DisplayVersion") as string;
+            return string.IsNullOrEmpty(v) ? "?" : Catalog.Short(v);
+        }
+
+        public bool Running()
+        {
+            string name = Path.GetFileNameWithoutExtension(ExePath);
+            foreach (var p in Process.GetProcessesByName(name))
+                try { if (string.Equals(p.MainModule.FileName, ExePath, StringComparison.OrdinalIgnoreCase)) return true; }
+                catch (Exception) { return true; }   // 경로를 못 읽으면 안전하게 실행 중으로 본다
+            return false;
+        }
+    }
+
+    class Release
+    {
+        public string Ver, Url, Sha, ShaUrl, Page;
+    }
+
+    static class Catalog
+    {
+        static readonly string Programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
+        public static readonly string DuDir = Path.Combine(Programs, "Du");
+
+        static AppInfo A(string name, string repo, Kind kind, string asset, string exePath, string setupArgs = null, string uninstallKey = null)
+        {
+            return new AppInfo { Name = name, Repo = "Dubitnarae/" + repo, Kind = kind, Asset = asset,
+                ExePath = Path.IsPathRooted(exePath) ? exePath : Path.Combine(DuDir, exePath), SetupArgs = setupArgs, UninstallKey = uninstallKey };
+        }
+
+        public static readonly AppInfo[] All =
+        {
+            A("원소 함량 계산기", "elemcalc", Kind.Setup, @"^elemcalc_v[\d.]+_setup\.zip$", Path.Combine(Programs, @"원소함량계산기\원소함량계산기.exe")),
+            A("PSA 입도 뷰어", "PSA_Viewer", Kind.Setup, @"^PSA_Viewer_Setup\.exe$", Path.Combine(Programs, @"PSA_Viewer\PSA_Viewer.exe"),
+                "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", "{4640EAF6-8F6C-4161-8DF9-BB79E1480695}_is1"),
+            A("XRD 비정질 판정 도우미", "xrd-amorph-checker", Kind.Zip, @"^XRD_Checker_v[\d.]+\.zip$", @"XRD_Checker\XRD_Checker.exe"),
+            A("DataLab", "DataLab", Kind.Zip, @"^DataLab_v[\d.]+\.zip$", @"DataLab\DataLab.exe"),
+            A("LCR Logger", "LCR_Logger", Kind.Zip, @"^LCR_Logger_v[\d.]+\.zip$", @"LCR_Logger\LCR_Logger.exe"),
+            A("RSP Logger", "RSP_Logger", Kind.Exe, @"^RSP_Logger\.exe$", @"RSP_Logger\RSP_Logger.exe"),
+            A("키보드·마우스 매크로", "Key_Macro", Kind.Exe, @"^Key_Macro\.exe$", @"Key_Macro\Key_Macro.exe"),
+            A("Cremaker Control", "Cremaker_Control", Kind.Exe, @"^Cremaker_Control\.exe$", @"Cremaker_Control\Cremaker_Control.exe"),
+            A("YD Browser", "secure_browser", Kind.Zip, @"^YD_Browser_v[\d.]+\.zip$", @"YD_Browser\YD_Browser.exe"),
+            A("빛길", "bitgil", Kind.Setup, @"^bitgil-setup-[\d.]+\.exe$", Path.Combine(Programs, @"bitgil\빛길.exe"), "/S"),
+        };
+
+        // "3.0.0.0" → "3.0.0", "v1.36" → "1.36" (표시용. 크기 비교는 Updater.IsNewer)
+        public static string Short(string v)
+        {
+            var parts = Regex.Matches(v, "[0-9]+").Cast<Match>().Select(m => m.Value).ToList();
+            if (parts.Count == 4 && parts[3] == "0") parts.RemoveAt(3);   // 파일 버전의 4번째 자리
+            return parts.Count == 0 ? v : string.Join(".", parts);
+        }
+
+        static WebClient Client()
+        {
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
+            var wc = new WebClient { Encoding = Encoding.UTF8 };
+            wc.Headers[HttpRequestHeader.UserAgent] = "Du_Launcher/" + App.Version;
+            return wc;
+        }
+
+        // 최신 릴리스 정보. 맞는 파일이 없으면 예외.
+        public static Release Latest(AppInfo app)
+        {
+            string json;
+            using (var wc = Client()) json = wc.DownloadString("https://api.github.com/repos/" + app.Repo + "/releases/latest");
+            return Parse(json, app.Asset);
+        }
+
+        public static Release Parse(string json, string assetPattern)
+        {
+            var rel = (Dictionary<string, object>)new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(json);
+            var r = new Release { Ver = Short((rel["tag_name"] as string) ?? ""), Page = rel["html_url"] as string };
+            var assets = ((object[])rel["assets"]).OfType<Dictionary<string, object>>().ToList();
+            foreach (var a in assets)
+            {
+                string name = a["name"] as string;
+                if (name == null || !Regex.IsMatch(name, assetPattern)) continue;
+                r.Url = a["browser_download_url"] as string;
+                object d;
+                if (a.TryGetValue("digest", out d) && d is string && ((string)d).StartsWith("sha256:")) r.Sha = ((string)d).Substring(7);
+                var shaFile = assets.FirstOrDefault(x => (x["name"] as string) == name + ".sha256");
+                if (shaFile != null) r.ShaUrl = shaFile["browser_download_url"] as string;
+            }
+            if (r.Url == null) throw new InvalidDataException("최신 릴리스에 설치 파일이 없습니다.");
+            return r;
+        }
+
+        static byte[] Download(Release r)
+        {
+            byte[] data;
+            string sha = r.Sha;
+            using (var wc = Client())
+            {
+                data = wc.DownloadData(r.Url);
+                if (sha == null && r.ShaUrl != null) sha = Encoding.ASCII.GetString(wc.DownloadData(r.ShaUrl));
+            }
+            if (sha == null) throw new InvalidDataException("SHA256 정보가 없어 설치하지 않았습니다.");
+            if (!Updater.Verified(data, sha)) throw new InvalidDataException("내려받은 파일의 SHA256이 맞지 않아 설치하지 않았습니다(파일 깨짐).");
+            return data;
+        }
+
+        // 설치 또는 업데이트. 실패는 예외(메시지는 사용자에게 그대로 보여 준다).
+        public static void Install(AppInfo app, Release r)
+        {
+            if (app.Running()) throw new InvalidOperationException(app.Name + " 이(가) 켜져 있습니다. 먼저 닫아 주세요.");
+            byte[] data = Download(r);
+            string tmp = Path.Combine(Path.GetTempPath(), "Du_Launcher_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tmp);
+            try
+            {
+                if (app.Kind == Kind.Exe)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(app.ExePath));
+                    string neu = app.ExePath + ".new";
+                    File.WriteAllBytes(neu, data);
+                    if (File.Exists(app.ExePath)) File.Replace(neu, app.ExePath, null);
+                    else File.Move(neu, app.ExePath);
+                }
+                else if (app.Kind == Kind.Zip)
+                {
+                    string src = Unzip(data, tmp, Path.GetFileName(app.ExePath));
+                    CopyOver(src, Path.GetDirectoryName(app.ExePath));   // 덮어쓰기만 한다 — 앱 폴더에 있는 사용자 파일은 지우지 않는다
+                }
+                else if (r.Url.EndsWith(".zip"))   // 원소함량: zip 안의 install.ps1 이 설치한다
+                {
+                    Unzip(data, tmp, "install.ps1");
+                    Run("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + Directory.GetFiles(tmp, "install.ps1", SearchOption.AllDirectories)[0] + "\" -Silent");
+                }
+                else
+                {
+                    string setup = Path.Combine(tmp, Path.GetFileName(new Uri(r.Url).LocalPath));
+                    File.WriteAllBytes(setup, data);
+                    Run(setup, app.SetupArgs);
+                }
+            }
+            finally { try { Directory.Delete(tmp, true); } catch (Exception) { } }
+            if (!File.Exists(app.ExePath)) throw new InvalidDataException("설치가 끝났는데 실행 파일이 없습니다:\n" + app.ExePath);
+        }
+
+        static void Run(string file, string args)
+        {
+            using (var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true }))
+            {
+                if (!p.WaitForExit(10 * 60 * 1000)) throw new TimeoutException("설치 프로그램이 10분 넘게 끝나지 않습니다.");
+                if (p.ExitCode != 0) throw new InvalidOperationException("설치 프로그램이 실패했습니다 (종료 코드 " + p.ExitCode + ").");
+            }
+        }
+
+        // zip 을 tmp 에 풀고, 찾는 파일이 든 폴더를 돌려준다
+        public static string Unzip(byte[] data, string tmp, string lookFor)
+        {
+            string zip = Path.Combine(tmp, "dl.zip"), dir = Path.Combine(tmp, "x");
+            Directory.CreateDirectory(tmp);
+            File.WriteAllBytes(zip, data);
+            ZipFile.ExtractToDirectory(zip, dir, Encoding.UTF8);   // 한글 파일 이름
+            string hit = Directory.GetFiles(dir, lookFor, SearchOption.AllDirectories).FirstOrDefault();
+            if (hit == null) throw new InvalidDataException("zip 안에 " + lookFor + " 이(가) 없습니다.");
+            return Path.GetDirectoryName(hit);
+        }
+
+        public static void CopyOver(string src, string dst)
+        {
+            foreach (string d in Directory.GetDirectories(src, "*", SearchOption.AllDirectories))
+                Directory.CreateDirectory(Path.Combine(dst, d.Substring(src.Length + 1)));
+            Directory.CreateDirectory(dst);
+            foreach (string f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
+                File.Copy(f, Path.Combine(dst, f.Substring(src.Length + 1)), true);
+        }
+
+        public static void Launch(AppInfo app)
+        {
+            Process.Start(new ProcessStartInfo(app.ExePath) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(app.ExePath) });
+        }
+    }
+}
