@@ -31,8 +31,11 @@ namespace DuLauncher
     static class Program
     {
         [STAThread]
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+
         static int Main(string[] args)
         {
+            try { SetProcessDPIAware(); } catch (Exception) { }   // 고배율 화면에서 흐리지 않게 (그리기는 Theme.S 로 맞춘다)
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if (args.Contains("--selftest")) return SelfTest.Run();
