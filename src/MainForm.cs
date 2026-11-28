@@ -23,11 +23,10 @@ namespace DuLauncher
 
         static readonly HashSet<string> have = new HashSet<string>(new InstalledFontCollection().Families.Select(f => f.Name));
         static string First(params string[] names) { return names.FirstOrDefault(have.Contains) ?? SystemFonts.MessageBoxFont.Name; }
-        // 글꼴: Pretendard → Noto Sans KR → 맑은 고딕 (font-pretendard-noto 규칙). 제목은 얇은 굵기, 버전 숫자만 고정폭
+        // 글꼴: Pretendard → Noto Sans KR → 맑은 고딕 (font-pretendard-noto 규칙). 제목은 얇은 굵기
         public static readonly string Sans = First("Pretendard", "Noto Sans KR", "맑은 고딕");
         public static readonly string Light = First("Pretendard Light", "Noto Sans KR Light", "Noto Sans KR DemiLight", "맑은 고딕 Semilight", "맑은 고딕");
         public static readonly string Medium = First("Pretendard Medium", "Noto Sans KR Medium", "맑은 고딕");
-        public static readonly string Mono = First("Cascadia Mono", "Consolas");
 
         public static GraphicsPath Round(RectangleF r, float rad)
         {
@@ -152,7 +151,7 @@ namespace DuLauncher
             int pad = Theme.P(24);
             using (var f = new Font(Theme.Medium, 13f))
                 TextRenderer.DrawText(g, App.Name, f, new Point(pad, Theme.P(22)), Theme.Ink, fill, TextFormatFlags.NoPadding);
-            using (var f = new Font(Theme.Mono, 8.5f))
+            using (var f = new Font(Theme.Sans, 9f))
                 TextRenderer.DrawText(g, versions, f, new Point(pad, Theme.P(56)), Theme.Smoke, fill, TextFormatFlags.NoPadding);
             if (note != "")
                 using (var f = new Font(Theme.Sans, 8.5f))
