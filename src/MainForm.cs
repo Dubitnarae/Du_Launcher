@@ -1,4 +1,5 @@
-// 화면 — Flying Papers 스타일 참고: 보라 바탕, 노란 굵은 제목, 그림자 없는 6px 카드, 알약 버튼, 고정폭 작은 라벨.
+// 화면 — 참고 스타일(refero "ElevenLabs" 기록): 미색 종이 바탕, 검정 글자, 1px 가는 테두리, 얇은 큰 제목,
+// 검정 채움 / 미색 테두리 알약 버튼 한 쌍, 20px 둥근 카드, 그림자 없음. 색은 상태 점에만 조금 쓴다.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -13,8 +14,8 @@ namespace DuLauncher
 {
     static class Theme
     {
-        public static readonly Color Violet = Hex(0x8584bd), Lilac = Hex(0x61609a), HiVis = Hex(0xf4ed36), Buttery = Hex(0xf9cc73),
-            Pink = Hex(0xf8c1ba), Red = Hex(0xc94245), Ink = Hex(0x1a1a1a), Bone = Hex(0xf9f5f2);
+        public static readonly Color Eggshell = Hex(0xfdfcfc), Taupe = Hex(0xf5f3f1), Stone = Hex(0xebe8e4), Edge = Hex(0xe5e5e5),
+            Ink = Hex(0x000000), Graphite = Hex(0x44403b), Smoke = Hex(0x777169), Ash = Hex(0xa59f97), Ember = Hex(0xff4704);
         static Color Hex(int v) { return Color.FromArgb(v >> 16, (v >> 8) & 255, v & 255); }
 
         public static float S = 1f;   // 화면 배율 (96dpi = 1)
@@ -22,9 +23,10 @@ namespace DuLauncher
 
         static readonly HashSet<string> have = new HashSet<string>(new InstalledFontCollection().Families.Select(f => f.Name));
         static string First(params string[] names) { return names.FirstOrDefault(have.Contains) ?? SystemFonts.MessageBoxFont.Name; }
-        // 글꼴: Pretendard → Noto Sans KR → 맑은 고딕 (font-pretendard-noto 규칙), 숫자·라벨은 고정폭
+        // 글꼴: Pretendard → Noto Sans KR → 맑은 고딕 (font-pretendard-noto 규칙). 제목은 얇은 굵기, 버전 숫자만 고정폭
         public static readonly string Sans = First("Pretendard", "Noto Sans KR", "맑은 고딕");
-        public static readonly string Display = have.Contains("Pretendard Black") ? "Pretendard Black" : have.Contains("Noto Sans KR Black") ? "Noto Sans KR Black" : Sans;
+        public static readonly string Light = First("Pretendard Light", "Noto Sans KR Light", "Noto Sans KR DemiLight", "맑은 고딕 Semilight", "맑은 고딕");
+        public static readonly string Medium = First("Pretendard Medium", "Noto Sans KR Medium", "맑은 고딕");
         public static readonly string Mono = First("Cascadia Mono", "Consolas");
 
         public static GraphicsPath Round(RectangleF r, float rad)
@@ -40,19 +42,20 @@ namespace DuLauncher
         }
     }
 
-    enum PillStyle { Filled, Outline, Link }
+    enum PillStyle { Filled, Outline, Ghost }
 
-    // 알약 버튼: Filled = 크림 채움, Outline = 2px 테두리, Link = 밑줄 글자
+    // 알약 버튼: Filled = 검정 채움, Outline = 미색 채움 + 1px 테두리, Ghost = 글자만(마우스 올리면 옅은 바탕)
     class Pill : Control
     {
         public PillStyle Style;
-        public Color Ink = Theme.Ink, Under = Theme.Bone;
+        public Color Under = Theme.Eggshell;   // 버튼 뒤 바탕색 (모서리 밖)
         bool hover;
 
         public Pill(string text, PillStyle style)
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Style = style;
+            Font = new Font(Theme.Medium, 9.5f);
             Cursor = Cursors.Hand;
             SetText(text);
         }
@@ -60,9 +63,8 @@ namespace DuLauncher
         public void SetText(string text)
         {
             Text = text;
-            Font = Style == PillStyle.Link ? new Font(Theme.Mono, 9f, FontStyle.Underline) : new Font(Theme.Sans, 10f, FontStyle.Bold);
             var sz = TextRenderer.MeasureText(text, Font, Size.Empty, TextFormatFlags.NoPadding);
-            Size = Style == PillStyle.Link ? new Size(sz.Width + Theme.P(4), Theme.P(32)) : new Size(sz.Width + Theme.P(34), Theme.P(34));
+            Size = new Size(sz.Width + Theme.P(Style == PillStyle.Ghost ? 24 : 34), Theme.P(36));
             Invalidate();
         }
 
@@ -75,38 +77,42 @@ namespace DuLauncher
             var g = e.Graphics;
             g.Clear(Under);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            Color ink = Enabled ? Ink : Color.FromArgb(110, Ink), bg = Under;
-            float w = Theme.P(2);
-            var r = new RectangleF(w / 2, w / 2, Width - w - 1, Height - w - 1);
-            if (Style == PillStyle.Filled)
+            bool on = hover && Enabled;
+            Color bg, ink, edge;
+            if (Style == PillStyle.Filled) { bg = on ? Theme.Graphite : Theme.Ink; ink = Theme.Eggshell; edge = bg; }
+            else if (Style == PillStyle.Outline) { bg = on ? Theme.Taupe : Theme.Eggshell; ink = Theme.Ink; edge = Theme.Edge; }
+            else { bg = on ? Theme.Stone : Under; ink = Theme.Graphite; edge = bg; }
+            if (!Enabled)
             {
-                bg = hover && Enabled ? Theme.HiVis : Theme.Bone;
-                using (var path = Theme.Round(r, r.Height / 2)) using (var b = new SolidBrush(bg)) g.FillPath(b, path);
-                ink = Enabled ? Color.Black : Color.FromArgb(120, Color.Black);
+                if (Style == PillStyle.Filled) { bg = edge = Theme.Ash; }
+                else ink = Theme.Ash;
             }
-            else if (Style == PillStyle.Outline)
+            var r = new RectangleF(0.5f, 0.5f, Width - 2, Height - 2);
+            using (var path = Theme.Round(r, r.Height / 2))
             {
-                if (hover && Enabled) { bg = Ink; ink = Under; using (var path = Theme.Round(r, r.Height / 2)) using (var b = new SolidBrush(Ink)) g.FillPath(b, path); }
-                using (var path = Theme.Round(r, r.Height / 2)) using (var pen = new Pen(Enabled ? Ink : Color.FromArgb(110, Ink), w)) g.DrawPath(pen, path);
+                using (var b = new SolidBrush(bg)) g.FillPath(b, path);
+                using (var pen = new Pen(edge, 1f)) g.DrawPath(pen, path);
             }
             TextRenderer.DrawText(g, Text, Font, ClientRectangle, ink, bg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
     }
 
-    // 앱 카드 하나. 상태에 따라 바탕색: 설치됨 = 크림, 업데이트 있음 = 분홍, 설치 안 됨 = 짙은 라일락
+    // 앱 카드 하나 (20px 둥근 모서리, 그림자 없음). 설치됨 = 옅은 갈색 판, 안 깔림 = 미색 + 가는 테두리.
+    // 상태는 오른쪽 위 알약 라벨의 점 색으로: 주황 = 업데이트·확인 실패, 검정 = 새로 설치, 회색 = 최신
     class Card : Control
     {
         public readonly AppInfo App;
-        public readonly Pill Main = new Pill("실행", PillStyle.Outline), Second = new Pill("다시 설치", PillStyle.Link), Page = new Pill("릴리스", PillStyle.Link);
-        Color fill = Theme.Bone, ink = Theme.Ink;
+        public readonly Pill Main = new Pill("실행", PillStyle.Filled), Second = new Pill("다시 설치", PillStyle.Outline), Page = new Pill("릴리스", PillStyle.Ghost);
+        Color fill = Theme.Taupe, dot = Theme.Ash;
+        bool outlined;
         string versions = "", stamp = "확인 중", note = "";
 
         public Card(AppInfo app)
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             App = app;
-            Size = new Size(Theme.P(388), Theme.P(150));
-            Margin = new Padding(0, 0, Theme.P(20), Theme.P(20));
+            Size = new Size(Theme.P(388), Theme.P(164));
+            Margin = new Padding(0, 0, Theme.P(16), Theme.P(16));
             Controls.AddRange(new Control[] { Main, Second, Page });
         }
 
@@ -114,44 +120,56 @@ namespace DuLauncher
         public void Apply(string installed, Release rel, string err, bool needs, bool busy)
         {
             bool has = installed != null;
-            fill = !has ? Theme.Lilac : needs ? Theme.Pink : Theme.Bone;
-            ink = !has ? Theme.Bone : Theme.Ink;
-            versions = (has ? "설치 " + (installed == "?" ? "됨" : installed) : "설치 안 됨") + (rel != null ? "   최신 " + rel.Ver : "");
-            stamp = err != null ? "확인 실패" : rel == null ? "확인 중" : !has ? "NEW" : needs ? "UPDATE" : "최신";
+            fill = has ? Theme.Taupe : Theme.Eggshell;
+            outlined = !has;
+            versions = (has ? "설치 " + (installed == "?" ? "됨" : installed) : "설치 안 됨") + (rel != null ? "  ·  최신 " + rel.Ver : "");
+            stamp = err != null ? "확인 실패" : rel == null ? "확인 중" : !has ? "새로 설치" : needs ? "업데이트" : "최신";
+            dot = err != null ? Theme.Ember : rel == null ? Theme.Ash : !has ? Theme.Ink : needs ? Theme.Ember : Theme.Ash;
             note = err ?? "";
 
-            if (!has) { Main.Style = PillStyle.Filled; Main.SetText("설치"); Main.Enabled = !busy && rel != null; Second.Visible = false; }
-            else if (needs) { Main.Style = PillStyle.Filled; Main.SetText("업데이트"); Main.Enabled = !busy; Second.SetText("실행"); Second.Visible = true; Second.Enabled = true; }
-            else { Main.Style = PillStyle.Outline; Main.SetText("실행"); Main.Enabled = true; Second.SetText("다시 설치"); Second.Visible = rel != null; Second.Enabled = !busy; }
-            foreach (var p in new[] { Main, Second, Page }) { p.Under = fill; p.Ink = ink; p.Invalidate(); }
+            if (!has) { Main.SetText("설치"); Main.Enabled = !busy && rel != null; Second.Visible = false; }
+            else if (needs) { Main.SetText("업데이트"); Main.Enabled = !busy; Second.SetText("실행"); Second.Visible = true; Second.Enabled = true; }
+            else { Main.SetText("실행"); Main.Enabled = true; Second.SetText("다시 설치"); Second.Visible = rel != null; Second.Enabled = !busy; }
+            foreach (var p in new[] { Main, Second, Page }) { p.Under = fill; p.Invalidate(); }
 
-            int pad = Theme.P(17), y = Height - pad - Main.Height;
+            int pad = Theme.P(24), y = Height - Theme.P(20) - Main.Height;
             Main.Location = new Point(pad, y);
-            Second.Location = new Point(Main.Right + Theme.P(14), y + (Main.Height - Second.Height) / 2);
-            Page.Location = new Point(Width - pad - Page.Width, y + (Main.Height - Page.Height) / 2);
+            Second.Location = new Point(Main.Right + Theme.P(8), y);
+            Page.Location = new Point(Width - Theme.P(14) - Page.Width, y);
             Invalidate();
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(Parent != null ? Parent.BackColor : Theme.Violet);
+            g.Clear(Parent != null ? Parent.BackColor : Theme.Eggshell);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var path = Theme.Round(new RectangleF(0, 0, Width - 1, Height - 1), Theme.P(6))) using (var b = new SolidBrush(fill)) g.FillPath(b, path);
-            int pad = Theme.P(17);
-            using (var f = new Font(Theme.Sans, 14f, FontStyle.Bold))
-                TextRenderer.DrawText(g, App.Name, f, new Point(pad, pad - Theme.P(2)), ink, fill, TextFormatFlags.NoPadding);
-            using (var f = new Font(Theme.Mono, 9f))
+            using (var path = Theme.Round(new RectangleF(0.5f, 0.5f, Width - 2, Height - 2), Theme.P(20)))
             {
-                TextRenderer.DrawText(g, versions, f, new Point(pad, pad + Theme.P(34)), ink, fill, TextFormatFlags.NoPadding);
-                if (note != "")
-                    TextRenderer.DrawText(g, note, f, new Rectangle(pad, pad + Theme.P(54), Width - 2 * pad, Theme.P(18)), Theme.Red, fill, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
-                // 도장 라벨: 테두리 1px, 둥글리지 않음
+                using (var b = new SolidBrush(fill)) g.FillPath(b, path);
+                if (outlined) using (var pen = new Pen(Theme.Stone, 1f)) g.DrawPath(pen, path);
+            }
+            int pad = Theme.P(24);
+            using (var f = new Font(Theme.Medium, 13f))
+                TextRenderer.DrawText(g, App.Name, f, new Point(pad, Theme.P(22)), Theme.Ink, fill, TextFormatFlags.NoPadding);
+            using (var f = new Font(Theme.Mono, 8.5f))
+                TextRenderer.DrawText(g, versions, f, new Point(pad, Theme.P(56)), Theme.Smoke, fill, TextFormatFlags.NoPadding);
+            if (note != "")
+                using (var f = new Font(Theme.Sans, 8.5f))
+                    TextRenderer.DrawText(g, note, f, new Rectangle(pad, Theme.P(76), Width - 2 * pad, Theme.P(18)), Theme.Graphite, fill, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+            // 상태 라벨: 미색 알약 + 1px 테두리 + 색 점
+            using (var f = new Font(Theme.Sans, 8.5f))
+            {
                 var sz = TextRenderer.MeasureText(stamp, f, Size.Empty, TextFormatFlags.NoPadding);
-                var r = new Rectangle(Width - pad - sz.Width - Theme.P(12), pad, sz.Width + Theme.P(12), sz.Height + Theme.P(8));
-                Color c = stamp == "확인 실패" ? Theme.Red : ink;
-                using (var pen = new Pen(c, Math.Max(1, Theme.P(1)))) g.DrawRectangle(pen, r);
-                TextRenderer.DrawText(g, stamp, f, r, c, fill, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                int dd = Theme.P(7), h = Theme.P(26), w = sz.Width + dd + Theme.P(28);
+                var r = new RectangleF(Width - Theme.P(18) - w, Theme.P(18), w, h);
+                using (var path = Theme.Round(r, h / 2f))
+                {
+                    using (var b = new SolidBrush(Theme.Eggshell)) g.FillPath(b, path);
+                    using (var pen = new Pen(Theme.Edge, 1f)) g.DrawPath(pen, path);
+                }
+                using (var b = new SolidBrush(dot)) g.FillEllipse(b, r.X + Theme.P(11), r.Y + (h - dd) / 2f, dd, dd);
+                TextRenderer.DrawText(g, stamp, f, new Point((int)r.X + Theme.P(11) + dd + Theme.P(6), (int)(r.Y + (h - sz.Height) / 2f)), Theme.Graphite, Theme.Eggshell, TextFormatFlags.NoPadding);
             }
         }
     }
@@ -159,11 +177,12 @@ namespace DuLauncher
     class MainForm : Form
     {
         public bool RestartAfterUpdate;
-        readonly FlowLayoutPanel grid = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Theme.Violet };
-        readonly Panel header = new Panel { Dock = DockStyle.Top, BackColor = Theme.Violet };
-        readonly Pill allBtn = new Pill("모두 설치·업데이트", PillStyle.Outline) { Ink = Theme.HiVis, Under = Theme.Violet };
-        readonly Pill refreshBtn = new Pill("새로 확인", PillStyle.Link) { Ink = Theme.Bone, Under = Theme.Violet };
-        readonly Label status = new Label { Dock = DockStyle.Bottom, AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, BackColor = Theme.Lilac, ForeColor = Theme.Bone };
+        readonly FlowLayoutPanel grid = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Theme.Eggshell };
+        readonly Panel header = new Panel { Dock = DockStyle.Top, BackColor = Theme.Eggshell };
+        readonly Panel hairline = new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = Theme.Stone };
+        readonly Pill allBtn = new Pill("모두 설치·업데이트", PillStyle.Filled);
+        readonly Pill refreshBtn = new Pill("새로 확인", PillStyle.Outline);
+        readonly Label status = new Label { Dock = DockStyle.Bottom, AutoSize = false, TextAlign = ContentAlignment.MiddleLeft, BackColor = Theme.Eggshell, ForeColor = Theme.Smoke };
         readonly Dictionary<AppInfo, Release> latest = new Dictionary<AppInfo, Release>();
         readonly Dictionary<AppInfo, string> errors = new Dictionary<AppInfo, string>();
         readonly List<Card> cards = new List<Card>();
@@ -174,10 +193,10 @@ namespace DuLauncher
             using (var g = CreateGraphics()) Theme.S = g.DpiX / 96f;
             Text = App.Name + " v" + App.Version;
             Font = new Font(Theme.Sans, 10f);
-            BackColor = Theme.Violet;
+            BackColor = Theme.Eggshell;
             AutoScaleMode = AutoScaleMode.None;
             int pad = Theme.P(24);
-            ClientSize = new Size(Theme.P(388 * 2 + 20) + 2 * pad + SystemInformation.VerticalScrollBarWidth, Theme.P(760));
+            ClientSize = new Size(Theme.P(388 * 2 + 16) + 2 * pad + SystemInformation.VerticalScrollBarWidth, Theme.P(760));
             MinimumSize = new Size(Theme.P(460), Theme.P(400));
             StartPosition = FormStartPosition.CenterScreen;
 
@@ -188,7 +207,7 @@ namespace DuLauncher
             grid.Padding = new Padding(pad, Theme.P(4), 0, pad);
             status.Height = Theme.P(34);
             status.Padding = new Padding(pad, 0, 0, 0);
-            status.Font = new Font(Theme.Mono, 9f);
+            status.Font = new Font(Theme.Sans, 9f);
             foreach (var a in Catalog.All)
             {
                 var c = new Card(a);
@@ -202,6 +221,7 @@ namespace DuLauncher
             }
             Controls.Add(grid);
             Controls.Add(header);
+            Controls.Add(hairline);
             Controls.Add(status);
             PlaceHeader();
 
@@ -219,18 +239,18 @@ namespace DuLauncher
         {
             int pad = Theme.P(24), y = Theme.P(30);
             allBtn.Location = new Point(header.Width - pad - allBtn.Width - SystemInformation.VerticalScrollBarWidth, y);
-            refreshBtn.Location = new Point(allBtn.Left - Theme.P(18) - refreshBtn.Width, y + (allBtn.Height - refreshBtn.Height) / 2);
+            refreshBtn.Location = new Point(allBtn.Left - Theme.P(8) - refreshBtn.Width, y);
             header.Invalidate();
         }
 
         void PaintHeader(object sender, PaintEventArgs e)
         {
             int pad = Theme.P(24);
-            using (var f = new Font(Theme.Display, 30f, FontStyle.Bold))
-                TextRenderer.DrawText(e.Graphics, "Du 런처", f, new Point(pad - Theme.P(3), Theme.P(14)), Theme.HiVis, Theme.Violet, TextFormatFlags.NoPadding);
-            using (var f = new Font(Theme.Mono, 9f))
+            using (var f = new Font(Theme.Light, 26f))   // 제목은 얇게 (굵게 하지 않는다)
+                TextRenderer.DrawText(e.Graphics, "Du 런처", f, new Point(pad - Theme.P(2), Theme.P(20)), Theme.Ink, Theme.Eggshell, TextFormatFlags.NoPadding);
+            using (var f = new Font(Theme.Sans, 9.5f))
                 TextRenderer.DrawText(e.Graphics, "프로그램 " + Catalog.All.Length + "개 · v" + App.Version + " · 개발자 " + App.Author, f,
-                    new Point(pad, Theme.P(78)), Theme.Bone, Theme.Violet, TextFormatFlags.NoPadding);
+                    new Point(pad, Theme.P(76)), Theme.Smoke, Theme.Eggshell, TextFormatFlags.NoPadding);
         }
 
         void Post(Action a) { if (!IsDisposed) BeginInvoke(a); }
