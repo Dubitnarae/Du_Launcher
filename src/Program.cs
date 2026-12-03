@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("Du 런처")]
 [assembly: System.Reflection.AssemblyCompany("KIM YEONGDO")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 KIM YEONGDO")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.3.0.0")]
 
 namespace DuLauncher
 {
@@ -110,7 +110,7 @@ namespace DuLauncher
             }
             finally { try { Directory.Delete(tmp, true); } catch (Exception) { } }
 
-            Check(Catalog.All.Length == 10 && Catalog.All.Select(a => a.Name).Distinct().Count() == 10, "앱 목록 10개");
+            Check(Catalog.All.Length == 11 && Catalog.All.Select(a => a.Name).Distinct().Count() == 11, "앱 목록 11개");
             log.AppendLine(fails == 0 ? "ALL OK" : fails + " FAIL");
             using (var o = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false))) o.Write(log.ToString());
             return fails == 0 ? 0 : 1;

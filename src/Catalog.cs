@@ -1,7 +1,7 @@
 // 앱 목록과 설치·실행. 앱을 새로 만들면 Catalog.All 에 한 줄 추가한다.
 // 릴리스 파일 형태 3가지:
 //   Exe   — exe 하나 (RSP·매크로·Cremaker): <Du 폴더>\<앱>\<exe> 에 둔다
-//   Zip   — exe 가 든 폴더를 묶은 zip (DataLab·XRD·YD·LCR): 풀어서 exe 가 있던 폴더 내용을 <Du 폴더>\<앱> 에 덮어쓴다
+//   Zip   — exe 가 든 폴더를 묶은 zip (DataLab·XRD·YD·LCR·PDF): 풀어서 exe 가 있던 폴더 내용을 <Du 폴더>\<앱> 에 덮어쓴다
 //   Setup — 앱 자체 설치 프로그램 (PSA·빛길·원소함량): 조용히 설치 모드로 실행한다
 // 받은 파일은 GitHub 가 알려 주는 SHA256(digest, 없으면 <파일>.sha256)과 맞을 때만 쓴다.
 
@@ -70,6 +70,7 @@ namespace DuLauncher
             A("XRD 비정질 판정 도우미", "xrd-amorph-checker", Kind.Zip, @"^XRD_Checker_v[\d.]+\.zip$", @"XRD_Checker\XRD_Checker.exe"),
             A("DataLab", "DataLab", Kind.Zip, @"^DataLab_v[\d.]+\.zip$", @"DataLab\DataLab.exe"),
             A("LCR Logger", "LCR_Logger", Kind.Zip, @"^LCR_Logger_v[\d.]+\.zip$", @"LCR_Logger\LCR_Logger.exe"),
+            A("PDF Toolkit", "PDF_Toolkit", Kind.Zip, @"^PDF_Toolkit_v[\d.]+\.zip$", @"PDF_Toolkit\PDF_Toolkit.exe"),
             A("RSP Logger", "RSP_Logger", Kind.Exe, @"^RSP_Logger\.exe$", @"RSP_Logger\RSP_Logger.exe"),
             A("키보드·마우스 매크로", "Key_Macro", Kind.Exe, @"^Key_Macro\.exe$", @"Key_Macro\Key_Macro.exe"),
             A("Cremaker Control", "Cremaker_Control", Kind.Exe, @"^Cremaker_Control\.exe$", @"Cremaker_Control\Cremaker_Control.exe"),
