@@ -70,7 +70,7 @@ namespace DuLauncher
             A("XRD 비정질 판정 도우미", "xrd-amorph-checker", Kind.Zip, @"^XRD_Checker_v[\d.]+\.zip$", @"XRD_Checker\XRD_Checker.exe"),
             A("DataLab", "DataLab", Kind.Zip, @"^DataLab_v[\d.]+\.zip$", @"DataLab\DataLab.exe"),
             A("LCR Logger", "LCR_Logger", Kind.Zip, @"^LCR_Logger_v[\d.]+\.zip$", @"LCR_Logger\LCR_Logger.exe"),
-            A("PDF Toolkit", "PDF_Toolkit", Kind.Zip, @"^PDF_Toolkit_v[\d.]+\.zip$", @"PDF_Toolkit\PDF_Toolkit.exe"),
+            A("Du Toolkit", "Du_Toolkit", Kind.Zip, @"^Du_Toolkit_v[\d.]+\.zip$", @"Du_Toolkit\Du_Toolkit.exe"),   // v1.x 이름 PDF_Toolkit — 앱이 업데이트할 때 Du\Du_Toolkit 으로 옮겨 감
             A("RSP Logger", "RSP_Logger", Kind.Exe, @"^RSP_Logger\.exe$", @"RSP_Logger\RSP_Logger.exe"),
             A("키보드·마우스 매크로", "Key_Macro", Kind.Exe, @"^Key_Macro\.exe$", @"Key_Macro\Key_Macro.exe"),
             A("Cremaker Control", "Cremaker_Control", Kind.Exe, @"^Cremaker_Control\.exe$", @"Cremaker_Control\Cremaker_Control.exe"),

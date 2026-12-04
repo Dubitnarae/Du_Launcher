@@ -1,5 +1,11 @@
 # 변경 기록
 
+## [0.3.1] - 2026-12-04
+
+- PDF Toolkit 이 Du Toolkit 으로 이름이 바뀌어 목록도 바꿈 (저장소 Dubitnarae/Du_Toolkit, 설치 폴더 Du\Du_Toolkit)
+
+---
+
 ## [0.3.0] - 2026-12-03
 
 - 프로그램 목록에 PDF Toolkit 추가 (PDF 합치기·나누기·압축·OCR 등)
