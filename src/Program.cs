@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("Du 런처")]
 [assembly: System.Reflection.AssemblyCompany("KIM YEONGDO")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 KIM YEONGDO")]
-[assembly: System.Reflection.AssemblyVersion("0.3.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.3.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.3.2.0")]
 
 namespace DuLauncher
 {
@@ -82,6 +82,8 @@ namespace DuLauncher
             r = Catalog.Parse(rel, @"^RSP_Logger\.exe$");
             Check(r.Sha == null && r.ShaUrl == "https://x/r.sha", "릴리스 읽기: .sha256 파일");
             Check(Throws(() => Catalog.Parse(rel, @"^없음\.exe$")), "릴리스 읽기: 파일 없으면 오류");
+
+            Check(Catalog.TagOf(rel) == "v1.36" && Catalog.TagOf("{\"tag_name\" : \"v2.2.1\"}") == "v2.2.1" && Catalog.TagOf("{}") == null, "저장한 답의 태그 읽기");
 
             byte[] data = Encoding.ASCII.GetBytes("hello");
             const string h = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";

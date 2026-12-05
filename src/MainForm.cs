@@ -274,7 +274,6 @@ namespace DuLauncher
             latest.Clear(); errors.Clear();
             RefreshAll();
             status.Text = "GitHub 에서 최신 버전 확인 중…";
-            // shortcut: 켤 때마다 GitHub API 를 앱 수만큼 부른다(토큰 없이 시간당 60번). 한도에 걸리면 캐시를 둘 것.
             var tasks = Catalog.All.Select(a => Task.Run(() =>
             {
                 Release r = null; string err = null;

@@ -55,8 +55,7 @@ namespace DuLauncher
         // 새 버전이 있으면 Found, 없으면 null. 실패는 예외.
         public static Found Check()
         {
-            string json;
-            using (var wc = Client()) json = wc.DownloadString("https://api.github.com/repos/" + App.Repo + "/releases/latest");
+            string json = Catalog.LatestJson(App.Repo);
             var rel = (Dictionary<string, object>)new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(json);
             string ver = ((rel.ContainsKey("tag_name") ? rel["tag_name"] as string : null) ?? "").TrimStart('v', 'V');
             var assets = new Dictionary<string, string>();

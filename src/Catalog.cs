@@ -97,9 +97,68 @@ namespace DuLauncher
         // 최신 릴리스 정보. 맞는 파일이 없으면 예외.
         public static Release Latest(AppInfo app)
         {
-            string json;
-            using (var wc = Client()) json = wc.DownloadString("https://api.github.com/repos/" + app.Repo + "/releases/latest");
-            return Parse(json, app.Asset);
+            return Parse(LatestJson(app.Repo), app.Asset);
+        }
+
+        static readonly string CacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Du_Launcher", "github_cache");
+
+        // GitHub API releases/latest 답(JSON). API 는 토큰 없이 시간당 60번이라(304 답도 셈) 답을 저장해 두고,
+        // 최신 태그는 한도 없는 웹 주소(github.com/<repo>/releases/latest 가 넘겨 주는 곳)로만 본다 — 태그가 같으면 저장한 답.
+        // shortcut: 같은 태그에서 파일만 바꿔 올리면 못 알아챈다, 그렇게 올릴 일이 생기면 저장 시각으로도 만료시킬 것.
+        // API 가 한도에 걸려도(403·429) 저장한 답을 쓴다.
+        public static string LatestJson(string repo)
+        {
+            string file = Path.Combine(CacheDir, repo.Replace('/', '_') + ".json");
+            string cached = null;
+            try { if (File.Exists(file)) cached = File.ReadAllText(file, Encoding.UTF8); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            if (cached != null)
+            {
+                string tag = null;
+                try { tag = WebLatestTag(repo); }
+                catch (WebException) { }   // 웹 주소가 안 되면 API 로
+                if (tag != null && tag == TagOf(cached)) return cached;
+            }
+            try
+            {
+                string json;
+                using (var wc = Client()) json = wc.DownloadString("https://api.github.com/repos/" + repo + "/releases/latest");
+                try { Directory.CreateDirectory(CacheDir); File.WriteAllText(file, json, new UTF8Encoding(false)); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                return json;
+            }
+            catch (WebException e)
+            {
+                var resp = e.Response as HttpWebResponse;
+                int code = resp == null ? 0 : (int)resp.StatusCode;
+                if (cached != null && (code == 403 || code == 429)) return cached;
+                throw;
+            }
+        }
+
+        public static string TagOf(string json)
+        {
+            var m = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]*)\"");
+            return m.Success ? m.Groups[1].Value : null;
+        }
+
+        // github.com/<repo>/releases/latest → 302 .../releases/tag/<태그>. 모르면 null.
+        static string WebLatestTag(string repo)
+        {
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;   // TLS 1.2
+            var req = (HttpWebRequest)WebRequest.Create("https://github.com/" + repo + "/releases/latest");
+            req.Method = "HEAD";
+            req.AllowAutoRedirect = false;
+            req.UserAgent = "Du_Launcher/" + App.Version;
+            req.Timeout = 15000;
+            using (var resp = (HttpWebResponse)req.GetResponse())
+            {
+                string loc = resp.Headers[HttpResponseHeader.Location] ?? "";
+                int i = loc.LastIndexOf("/tag/");
+                return i < 0 ? null : Uri.UnescapeDataString(loc.Substring(i + 5));
+            }
         }
 
         public static Release Parse(string json, string assetPattern)
