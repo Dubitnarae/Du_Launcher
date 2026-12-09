@@ -28,7 +28,7 @@ namespace DuLauncher
         public static readonly string Light = First("Pretendard Light", "Noto Sans KR Light", "Noto Sans KR DemiLight", "맑은 고딕 Semilight", "맑은 고딕");
         public static readonly string Medium = First("Pretendard Medium", "Noto Sans KR Medium", "맑은 고딕");
 
-        // 제목 글꼴: exe 안에 넣은 Pretendard SemiBold 일부("Du 런처" 글자만, OFL 이라 이름은 DuLauncherTitle, assetsOFL.txt) — 글꼴 없는 PC 에서도 같게 보인다
+        // 제목 글꼴: exe 안에 넣은 Pretendard SemiBold 일부("Du 런처" 글자만, OFL 이라 이름은 DuLauncherTitle, assets/OFL.txt) — 글꼴 없는 PC 에서도 같게 보인다
         static readonly PrivateFontCollection embedded = new PrivateFontCollection();
         public static readonly FontFamily Title = LoadTitle();
         static FontFamily LoadTitle()
