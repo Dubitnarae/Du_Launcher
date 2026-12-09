@@ -112,7 +112,7 @@ namespace DuLauncher
             }
             finally { try { Directory.Delete(tmp, true); } catch (Exception) { } }
 
-            Check(Theme.Title.Name == "Pretendard SemiBold", "제목 글꼴 내장");
+            Check(Theme.Title.Name == "DuLauncherTitle", "제목 글꼴 내장");
             Check(Catalog.All.Length == 11 && Catalog.All.Select(a => a.Name).Distinct().Count() == 11, "앱 목록 11개");
             log.AppendLine(fails == 0 ? "ALL OK" : fails + " FAIL");
             using (var o = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false))) o.Write(log.ToString());
