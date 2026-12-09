@@ -28,6 +28,26 @@ namespace DuLauncher
         public static readonly string Light = First("Pretendard Light", "Noto Sans KR Light", "Noto Sans KR DemiLight", "맑은 고딕 Semilight", "맑은 고딕");
         public static readonly string Medium = First("Pretendard Medium", "Noto Sans KR Medium", "맑은 고딕");
 
+        // 제목 글꼴: exe 안에 넣은 Pretendard SemiBold("Du 런처" 글자만 담은 작은 파일) — 글꼴 없는 PC 에서도 같게 보인다
+        static readonly PrivateFontCollection embedded = new PrivateFontCollection();
+        public static readonly FontFamily Title = LoadTitle();
+        static FontFamily LoadTitle()
+        {
+            try
+            {
+                using (var s = typeof(Theme).Assembly.GetManifestResourceStream("title.ttf"))
+                {
+                    var b = new byte[s.Length];
+                    s.Read(b, 0, b.Length);
+                    IntPtr p = System.Runtime.InteropServices.Marshal.AllocCoTaskMem(b.Length);   // 프로그램 끝까지 둔다 (GDI+ 가 계속 읽음)
+                    System.Runtime.InteropServices.Marshal.Copy(b, 0, p, b.Length);
+                    embedded.AddMemoryFont(p, b.Length);
+                    return embedded.Families[0];
+                }
+            }
+            catch (Exception) { return new FontFamily(Medium); }
+        }
+
         public static GraphicsPath Round(RectangleF r, float rad)
         {
             var p = new GraphicsPath();
@@ -186,11 +206,13 @@ namespace DuLauncher
         readonly Dictionary<AppInfo, string> errors = new Dictionary<AppInfo, string>();
         readonly List<Card> cards = new List<Card>();
         bool busy;
+        string selfNote = "";   // 머리글에 보이는 런처 자체 업데이트 상태
 
         public MainForm()
         {
             using (var g = CreateGraphics()) Theme.S = g.DpiX / 96f;
             Text = App.Name + " v" + App.Version;
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             Font = new Font(Theme.Sans, 10f);
             BackColor = Theme.Eggshell;
             AutoScaleMode = AutoScaleMode.None;
@@ -225,7 +247,7 @@ namespace DuLauncher
             PlaceHeader();
 
             allBtn.Click += (s, e) => InstallAll();
-            refreshBtn.Click += (s, e) => CheckAll();
+            refreshBtn.Click += (s, e) => { CheckAll(); CheckSelfUpdate(); };
             Shown += (s, e) => { CheckAll(); CheckSelfUpdate(); };
             FormClosing += (s, e) =>
             {
@@ -245,10 +267,12 @@ namespace DuLauncher
         void PaintHeader(object sender, PaintEventArgs e)
         {
             int pad = Theme.P(24);
-            using (var f = new Font(Theme.Light, 26f))   // 제목은 얇게 (굵게 하지 않는다)
-                TextRenderer.DrawText(e.Graphics, "Du 런처", f, new Point(pad - Theme.P(2), Theme.P(20)), Theme.Ink, Theme.Eggshell, TextFormatFlags.NoPadding);
+            // 내장 글꼴은 GDI(TextRenderer)가 모르므로 GDI+ DrawString 으로 그린다
+            e.Graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            using (var f = new Font(Theme.Title, 26f))
+                e.Graphics.DrawString("Du 런처", f, Brushes.Black, pad - Theme.P(2), Theme.P(20), StringFormat.GenericTypographic);
             using (var f = new Font(Theme.Sans, 9.5f))
-                TextRenderer.DrawText(e.Graphics, "프로그램 " + Catalog.All.Length + "개 · v" + App.Version + " · 개발자 " + App.Author, f,
+                TextRenderer.DrawText(e.Graphics, "프로그램 " + Catalog.All.Length + "개 · v" + App.Version + " · 개발자 " + App.Author + (selfNote != "" ? " · " + selfNote : ""), f,
                     new Point(pad, Theme.P(76)), Theme.Smoke, Theme.Eggshell, TextFormatFlags.NoPadding);
         }
 
@@ -338,12 +362,16 @@ namespace DuLauncher
         {
             Task.Run(() =>
             {
-                try
+                Updater.Found found = null;
+                string note;
+                try { found = Updater.Check(); note = found == null ? "런처 최신" : "런처 새 버전 v" + found.Ver; }
+                catch { note = "런처 업데이트 확인 실패"; }   // 인터넷이 없거나 릴리스가 없을 때
+                Post(() =>
                 {
-                    var found = Updater.Check();
-                    if (found != null) Post(() => OnSelfUpdate(found));
-                }
-                catch { }   // 인터넷이 없거나 릴리스가 없으면 조용히 넘어간다
+                    selfNote = note;
+                    header.Invalidate();
+                    if (found != null) OnSelfUpdate(found);
+                });
             });
         }
 
