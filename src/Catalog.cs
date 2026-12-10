@@ -65,7 +65,7 @@ namespace DuLauncher
         public static readonly AppInfo[] All =
         {
             A("원소 함량 계산기", "elemcalc", Kind.Setup, @"^elemcalc_v[\d.]+_setup\.zip$", Path.Combine(Programs, @"원소함량계산기\원소함량계산기.exe")),
-            A("PSA 입도 뷰어", "PSA_Viewer", Kind.Setup, @"^PSA_Viewer_Setup\.exe$", Path.Combine(Programs, @"PSA_Viewer\PSA_Viewer.exe"),
+            A("빛알 PSA", "PSA_Viewer", Kind.Setup, @"^PSA_Viewer_Setup\.exe$", Path.Combine(Programs, @"PSA_Viewer\PSA_Viewer.exe"),
                 "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART", "{4640EAF6-8F6C-4161-8DF9-BB79E1480695}_is1"),
             A("XRD 비정질 판정 도우미", "xrd-amorph-checker", Kind.Zip, @"^XRD_Checker_v[\d.]+\.zip$", @"XRD_Checker\XRD_Checker.exe"),
             A("DataLab", "DataLab", Kind.Zip, @"^DataLab_v[\d.]+\.zip$", @"DataLab\DataLab.exe"),
