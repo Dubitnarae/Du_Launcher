@@ -214,6 +214,9 @@ namespace DuLauncher
                 else if (app.Kind == Kind.Zip)
                 {
                     string src = Unzip(data, tmp, Path.GetFileName(app.ExePath));
+                    // PyInstaller 의 _internal 은 프로그램 파일뿐 — 옛 버전 파일(예: 옛 dist-info)이 남으면 앱이 옛 버전으로 보이므로 통째로 바꾼다
+                    string oldInternal = Path.Combine(Path.GetDirectoryName(app.ExePath), "_internal");
+                    if (Directory.Exists(Path.Combine(src, "_internal")) && Directory.Exists(oldInternal)) Directory.Delete(oldInternal, true);
                     CopyOver(src, Path.GetDirectoryName(app.ExePath));   // 덮어쓰기만 한다 — 앱 폴더에 있는 사용자 파일은 지우지 않는다
                 }
                 else if (r.Url.EndsWith(".zip"))   // 원소함량: zip 안의 install.ps1 이 설치한다
