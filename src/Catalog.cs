@@ -2,7 +2,7 @@
 // 릴리스 파일 형태 3가지:
 //   Exe   — exe 하나 (RSP·매크로·Cremaker): <Du 폴더>\<앱>\<exe> 에 둔다
 //   Zip   — exe 가 든 폴더를 묶은 zip (DataLab·XRD·YD·LCR·PDF): 풀어서 exe 가 있던 폴더 내용을 <Du 폴더>\<앱> 에 덮어쓴다
-//   Setup — 앱 자체 설치 프로그램 (PSA·빛길·원소함량): 조용히 설치 모드로 실행한다
+//   Setup — 앱 자체 설치 프로그램 (PSA·빛길·소리지기·원소함량): 조용히 설치 모드로 실행한다
 // 받은 파일은 GitHub 가 알려 주는 SHA256(digest, 없으면 <파일>.sha256)과 맞을 때만 쓴다.
 
 using System;
@@ -76,6 +76,7 @@ namespace DuLauncher
             A("Cremaker Control", "Cremaker_Control", Kind.Exe, @"^Cremaker_Control\.exe$", @"Cremaker_Control\Cremaker_Control.exe"),
             A("YD Browser", "secure_browser", Kind.Zip, @"^YD_Browser_v[\d.]+\.zip$", @"YD_Browser\YD_Browser.exe"),
             A("빛길", "bitgil", Kind.Setup, @"^bitgil-setup-[\d.]+\.exe$", Path.Combine(Programs, @"bitgil\빛길.exe"), "/S"),
+            A("소리지기", "sorijigi", Kind.Setup, @"^sorijigi-setup-[\d.]+\.exe$", Path.Combine(Programs, @"sorijigi\소리지기.exe"), "/S"),
         };
 
         // "3.0.0.0" → "3.0.0", "v1.36" → "1.36" (표시용. 크기 비교는 Updater.IsNewer)
