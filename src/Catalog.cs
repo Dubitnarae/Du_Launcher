@@ -77,6 +77,7 @@ namespace DuLauncher
             A("YD Browser", "secure_browser", Kind.Zip, @"^YD_Browser_v[\d.]+\.zip$", @"YD_Browser\YD_Browser.exe"),
             A("빛길", "bitgil", Kind.Setup, @"^bitgil-setup-[\d.]+\.exe$", Path.Combine(Programs, @"bitgil\빛길.exe"), "/S"),
             A("소리지기", "sorijigi", Kind.Setup, @"^sorijigi-setup-[\d.]+\.exe$", Path.Combine(Programs, @"sorijigi\소리지기.exe"), "/S"),
+            A("이음길", "ieumgil", Kind.Setup, @"^ieumgil-setup-[\d.]+\.exe$", Path.Combine(Programs, @"ieumgil\이음길.exe"), "/S"),
         };
 
         // "3.0.0.0" → "3.0.0", "v1.36" → "1.36" (표시용. 크기 비교는 Updater.IsNewer)
