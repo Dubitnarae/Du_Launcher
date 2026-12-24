@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("Du 런처")]
 [assembly: System.Reflection.AssemblyCompany("KIM YEONGDO")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 KIM YEONGDO")]
-[assembly: System.Reflection.AssemblyVersion("0.4.4.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.4.0")]
+[assembly: System.Reflection.AssemblyVersion("0.4.5.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.5.0")]
 
 namespace DuLauncher
 {
@@ -113,6 +113,7 @@ namespace DuLauncher
             finally { try { Directory.Delete(tmp, true); } catch (Exception) { } }
 
             Check(Theme.Title.Name == "DuLauncherTitle", "제목 글꼴 내장");
+            Check(Catalog.All.Count(a => Theme.AppIcon(a) != null) == 11, "앱 아이콘 11개 내장(RSP·매크로는 아이콘 없음)");
             Check(Catalog.All.Length == 13 && Catalog.All.Select(a => a.Name).Distinct().Count() == 13, "앱 목록 13개");
             log.AppendLine(fails == 0 ? "ALL OK" : fails + " FAIL");
             using (var o = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false))) o.Write(log.ToString());

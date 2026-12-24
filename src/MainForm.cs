@@ -48,6 +48,13 @@ namespace DuLauncher
             catch (Exception) { return new FontFamily(Medium); }
         }
 
+        // 앱 아이콘(assets\apps\<저장소>.png) — 안 깔린 앱도 보이게 exe 에 넣는다. 아이콘이 없는 앱은 null
+        public static Image AppIcon(AppInfo a)
+        {
+            var s = typeof(Theme).Assembly.GetManifestResourceStream(a.Repo.Split('/')[1] + ".png");
+            return s == null ? null : Image.FromStream(s);   // Image 가 스트림을 계속 읽으므로 닫지 않는다
+        }
+
         public static GraphicsPath Round(RectangleF r, float rad)
         {
             var p = new GraphicsPath();
@@ -121,6 +128,7 @@ namespace DuLauncher
     class Card : Control
     {
         public readonly AppInfo App;
+        readonly Image icon;
         public readonly Pill Main = new Pill("실행", PillStyle.Filled), Second = new Pill("다시 설치", PillStyle.Outline), Page = new Pill("릴리스", PillStyle.Ghost);
         Color fill = Theme.Taupe, dot = Theme.Ash;
         bool outlined;
@@ -130,6 +138,7 @@ namespace DuLauncher
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             App = app;
+            icon = Theme.AppIcon(app);
             Size = new Size(Theme.P(388), Theme.P(164));
             Margin = new Padding(0, 0, Theme.P(16), Theme.P(16));
             Controls.AddRange(new Control[] { Main, Second, Page });
@@ -168,14 +177,28 @@ namespace DuLauncher
                 using (var b = new SolidBrush(fill)) g.FillPath(b, path);
                 if (outlined) using (var pen = new Pen(Theme.Stone, 1f)) g.DrawPath(pen, path);
             }
-            int pad = Theme.P(24);
+            int pad = Theme.P(24), side = Theme.P(48), left = pad + side + Theme.P(12);
+            var box = new Rectangle(pad, Theme.P(20), side, side);
+            if (icon != null)
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(icon, box);
+            }
+            else   // 아이콘이 없는 앱: 첫 글자 타일
+            {
+                using (var path = Theme.Round(box, side / 4f))
+                using (var b = new SolidBrush(Theme.Graphite)) g.FillPath(b, path);
+                using (var f = new Font(Theme.Medium, 16f))
+                    TextRenderer.DrawText(g, App.Name.Substring(0, 1), f, box, Theme.Eggshell, Theme.Graphite, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            }
+            // 이름·버전은 아이콘 오른쪽
             using (var f = new Font(Theme.Medium, 13f))
-                TextRenderer.DrawText(g, App.Name, f, new Point(pad, Theme.P(22)), Theme.Ink, fill, TextFormatFlags.NoPadding);
+                TextRenderer.DrawText(g, App.Name, f, new Point(left, Theme.P(22)), Theme.Ink, fill, TextFormatFlags.NoPadding);
             using (var f = new Font(Theme.Sans, 9f))
-                TextRenderer.DrawText(g, versions, f, new Point(pad, Theme.P(56)), Theme.Smoke, fill, TextFormatFlags.NoPadding);
+                TextRenderer.DrawText(g, versions, f, new Point(left, Theme.P(50)), Theme.Smoke, fill, TextFormatFlags.NoPadding);
             if (note != "")
                 using (var f = new Font(Theme.Sans, 8.5f))
-                    TextRenderer.DrawText(g, note, f, new Rectangle(pad, Theme.P(76), Width - 2 * pad, Theme.P(18)), Theme.Graphite, fill, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+                    TextRenderer.DrawText(g, note, f, new Rectangle(pad, Theme.P(78), Width - 2 * pad, Theme.P(18)), Theme.Graphite, fill, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
             // 상태 라벨: 미색 알약 + 1px 테두리 + 색 점
             using (var f = new Font(Theme.Sans, 8.5f))
             {
