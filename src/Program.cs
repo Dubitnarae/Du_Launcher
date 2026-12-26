@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("Du 런처")]
 [assembly: System.Reflection.AssemblyCompany("KIM YEONGDO")]
 [assembly: System.Reflection.AssemblyCopyright("Copyright (c) 2026 KIM YEONGDO")]
-[assembly: System.Reflection.AssemblyVersion("0.4.5.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.5.0")]
+[assembly: System.Reflection.AssemblyVersion("0.4.6.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.6.0")]
 
 namespace DuLauncher
 {
@@ -109,6 +109,10 @@ namespace DuLauncher
                 Check(File.ReadAllText(Path.Combine(dst, "앱.exe")) == "new" && File.Exists(Path.Combine(dst, "_internal", "lib.dll"))
                     && File.ReadAllText(Path.Combine(dst, "설정.json")) == "mine", "zip 풀어 덮어쓰기(한글 이름, 사용자 파일 유지)");
                 Check(Throws(() => Catalog.Unzip(File.ReadAllBytes(zip), Path.Combine(tmp, "w2"), "없음.exe")), "zip 에 exe 없으면 오류");
+
+                string def = Path.Combine(tmp, "기본", "앱.exe"), all = Path.Combine(dst, "앱.exe");
+                Check(Catalog.Locate(new[] { null, dst }, def) == all && Catalog.Locate(new[] { Path.Combine(tmp, "지워짐"), dst }, def) == all
+                    && Catalog.Locate(new[] { src, dst }, def) == Path.Combine(src, "앱.exe") && Catalog.Locate(new string[] { null, null }, def) == def, "설치 위치 찾기(나만 → 모든 사용자 → 기본)");
             }
             finally { try { Directory.Delete(tmp, true); } catch (Exception) { } }
 
