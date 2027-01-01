@@ -1,7 +1,7 @@
 // 앱 목록과 설치·실행. 앱을 새로 만들면 Catalog.All 에 한 줄 추가한다.
 // 릴리스 파일 형태 3가지:
 //   Exe   — exe 하나 (RSP·매크로·Cremaker): <Du 폴더>\<앱>\<exe> 에 둔다
-//   Zip   — exe 가 든 폴더를 묶은 zip (DataLab·XRD·YD·LCR·PDF): 풀어서 exe 가 있던 폴더 내용을 <Du 폴더>\<앱> 에 덮어쓴다
+//   Zip   — exe 가 든 폴더를 묶은 zip (DataLab·XRD·안길·LCR·PDF): 풀어서 exe 가 있던 폴더 내용을 <Du 폴더>\<앱> 에 덮어쓴다
 //   Setup — 앱 자체 설치 프로그램 (PSA·빛길·소리지기·원소함량): 조용히 설치 모드로 실행한다
 // 받은 파일은 GitHub 가 알려 주는 SHA256(digest, 없으면 <파일>.sha256)과 맞을 때만 쓴다.
 
@@ -98,7 +98,7 @@ namespace DuLauncher
             A("RSP Logger", "RSP_Logger", Kind.Exe, @"^RSP_Logger\.exe$", @"RSP_Logger\RSP_Logger.exe"),
             A("키보드·마우스 매크로", "Key_Macro", Kind.Exe, @"^Key_Macro\.exe$", @"Key_Macro\Key_Macro.exe"),
             A("Cremaker Control", "Cremaker_Control", Kind.Exe, @"^Cremaker_Control\.exe$", @"Cremaker_Control\Cremaker_Control.exe"),
-            A("YD Browser", "secure_browser", Kind.Zip, @"^YD_Browser_v[\d.]+\.zip$", @"YD_Browser\YD_Browser.exe"),
+            A("안길 브라우저", "secure_browser", Kind.Zip, @"^YD_Browser_v[\d.]+\.zip$", @"YD_Browser\YD_Browser.exe"),   // v2.8까지 이름 YD Browser — 파일 이름은 그대로
             A("빛길", "bitgil", Kind.Setup, @"^bitgil-setup-[\d.]+\.exe$", Path.Combine(Programs, @"bitgil\빛길.exe"), "/S", setupKey: "0e3c0e7f-026f-53f7-bab1-85c644451c94"),
             A("소리지기", "sorijigi", Kind.Setup, @"^sorijigi-setup-[\d.]+\.exe$", Path.Combine(Programs, @"sorijigi\소리지기.exe"), "/S", setupKey: "e50b123a-b823-51e7-b2d6-323851f12169"),
             A("이음길", "ieumgil", Kind.Setup, @"^ieumgil-setup-[\d.]+\.exe$", Path.Combine(Programs, @"ieumgil\이음길.exe"), "/S", setupKey: "d8849924-461d-5060-ae20-cf0609d92dd9"),
